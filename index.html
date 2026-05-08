@@ -242,6 +242,50 @@ body {
 
 .add-btn:hover { border-color: var(--accent); background: rgba(249,168,37,0.05); }
 
+.section-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.save-btn {
+  width: 100%;
+  padding: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #000;
+  background: linear-gradient(135deg, #4CAF50, #66BB6A);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.save-btn:hover { transform: scale(1.02); box-shadow: 0 0 20px rgba(76,175,80,0.3); }
+
+.save-toast {
+  display: none;
+  text-align: center;
+  padding: 8px;
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #4CAF50;
+  background: rgba(76,175,80,0.1);
+  border: 1px solid rgba(76,175,80,0.3);
+  border-radius: 6px;
+  animation: fade-in-out 2s ease;
+}
+
+.save-toast.show { display: block; }
+
+@keyframes fade-in-out {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 /* Google Sheet link */
 .sheet-section {
   margin-top: auto;
@@ -411,7 +455,11 @@ body {
   <div class="panel" id="sectionsPanel">
     <h2>Wheel Sections</h2>
     <div class="section-list" id="sectionList"></div>
-    <button class="add-btn" onclick="addSection()">+ Add Section</button>
+    <div class="section-buttons">
+      <button class="add-btn" onclick="addSection()">+ Add Section</button>
+      <button class="save-btn" onclick="saveSections()">&#x1F4BE; Save Sections</button>
+    </div>
+    <div id="saveToast" class="save-toast">Sections saved!</div>
     <div class="sheet-section">
       <label>Google Sheet Link</label>
       <div class="sheet-input-row">
@@ -786,6 +834,31 @@ function renderHistory() {
   });
 }
 
+// Save / Load sections
+function saveSections() {
+  localStorage.setItem('wheelSections', JSON.stringify(sections));
+  const toast = document.getElementById('saveToast');
+  toast.classList.remove('show');
+  void toast.offsetWidth; // restart animation
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
+function loadSections() {
+  const saved = localStorage.getItem('wheelSections');
+  if (saved) {
+    try {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length >= 2) {
+        sections = parsed.map(s => ({
+          name: String(s.name || 'Section'),
+          weight: Math.max(1, parseInt(s.weight) || 1)
+        }));
+      }
+    } catch (e) {}
+  }
+}
+
 // Google Sheet link
 function saveSheetUrl() {
   const url = document.getElementById('sheetUrl').value.trim();
@@ -809,6 +882,7 @@ function loadSheetUrl() {
 }
 
 // Init
+loadSections();
 renderSections();
 loadSheetUrl();
 requestAnimationFrame(() => { resizeCanvas(); });
